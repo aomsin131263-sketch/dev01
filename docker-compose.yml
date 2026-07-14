@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  mariadb2:
+    image: mariadb:11
+    container_name: mariadb2_container
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: bnccitconfig
+      MYSQL_DATABASE: login_db
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: bnccitconfig
+    ports:
+      - "3307:3306"
+    volumes:
+      - db2_data:/var/lib/mysql
+    networks:
+      - devops_net
+
+  phpmyadmin2:
+    image: phpmyadmin/phpmyadmin
+    container_name: pma2_container
+    restart: unless-stopped
+    depends_on:
+      - mariadb2
+    environment:
+      PMA_HOST: mariadb2
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "82:80"
+    networks:
+      - devops_net
+
+  nodeapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: node_api
+    restart: unless-stopped
+    depends_on:
+      - mariadb2
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./src:/app/src
+      - ./package.json:/app/package.json
+      - ./package-lock.json:/app/package-lock.json
+    environment:
+      TZ: Asia/Bangkok
+    networks:
+      - devops_net
+
+volumes:
+  db2_data:
+    external: true
+
+networks:
+  devops_net:
+    external: true
